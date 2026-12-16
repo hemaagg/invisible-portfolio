@@ -8,6 +8,8 @@ import { HouseholdProvider } from "@/lib/store/household";
 import { Header, Footer } from "@/components/chrome";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://invisible-portfolio-six.vercel.app"),
+  openGraph: { type: "website", siteName: "The Invisible Portfolio", locale: "en_IN" },
   title: { default: "The Invisible Portfolio — household wealth intelligence", template: "%s — The Invisible Portfolio" },
   description: "See your household's complete economic position: balance sheet, liquidity, financial shocks, inflation and resilience. Free, no account needed.",
 };

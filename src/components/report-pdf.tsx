@@ -109,7 +109,7 @@ function Report({ h, shock, sample, date }: { h: Household; shock: Shock; sample
           </View>); })}
 
         <H>10. Resilience assessment</H>
-        <Text style={s.p}>{res.total.ok ? `Experimental indicator: ${Math.round(res.total.value)} out of 100 (${band(res.total.value)}). This indicator has not been empirically validated.` : `No score: ${res.total.reason}`}</Text>
+        <Text style={s.p}>{res.total.ok ? `Experimental indicator: ${Math.round(res.total.value)} out of 100 (${band(res.total.value)}). This indicator has not been empirically validated.${res.cap ? ` ${res.cap.reason}` : ""}` : `No score: ${res.total.reason}`}</Text>
         {res.components.map((c) => <KV key={c.key} k={`${c.label} (weight ${c.weight}%)`} v={c.input.ok && c.score.ok ? `${c.unit === "months" ? months(c.input.value) : c.unit === "percent" ? pct(c.input.value) : times(c.input.value)}, ${((c.weight * c.score.value) / 100).toFixed(1)} points` : "Unavailable"} />)}
 
         <H>11. Important observations</H>

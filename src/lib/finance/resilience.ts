@@ -63,7 +63,21 @@ export function computeResilience(h: Household) {
     ? na(`${missing.length} of ${components.length} components cannot be calculated yet.`)
     : { ok: true, value: components.reduce((s, c) => s + (c.weight * (c.score as { value: number }).value) / 100, 0) };
 
-  return { components, total };
+  if (!total.ok) return { components, total, cap: null };
+  const cap = capFor(m.emergencyMonths, m.cashFlow);
+  if (cap && total.value > cap.max) return { components, total: { ok: true, value: cap.max } as Result, cap: { ...cap, uncapped: total.value } };
+  return { components, total, cap: null };
+}
+
+/**
+ * A weighted average lets strengths cancel out weaknesses, but low debt cannot pay a bill.
+ * These ceilings stop a household with almost no buffer, or a monthly deficit, from being called resilient.
+ */
+export function capFor(coverage: Result, cashFlow: Result): { max: number; reason: string } | null {
+  if (coverage.ok && coverage.value < 1) return { max: 34, reason: "Accessible savings cover less than one month of essential costs and repayments, so the score is capped at 34 however strong the other measures are." };
+  if (coverage.ok && coverage.value < 3) return { max: 54, reason: "Accessible savings cover less than three months of essential costs and repayments, so the score is capped at 54 however strong the other measures are." };
+  if (cashFlow.ok && cashFlow.value < 0) return { max: 54, reason: "The household spends more than it earns each month, so the score is capped at 54 however strong the other measures are." };
+  return null;
 }
 
 export function band(score: number): string {

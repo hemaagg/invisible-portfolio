@@ -270,3 +270,21 @@ describe("World Bank response parsing", () => {
   it("rejects an error payload", () => expect(() => parseWB([{ message: [{ id: "120" }] }])).toThrow());
   it("rejects a series with no observations", () => expect(() => parseWB([{}, []])).toThrow());
 });
+
+describe("resilience ceilings", () => {
+  const make = (savings: number, spend = 30000) => ({
+    name: "t", targetMonths: 6, none: { liabilities: true },
+    assets: [{ id: "a", name: "", category: "savings" as const, value: savings }], liabilities: [],
+    incomes: ["i", "j"].map((id) => ({ id, name: "", category: "salary" as const, monthly: 50000, stable: true })),
+    expenses: [{ id: "e", name: "", category: "food" as const, monthly: spend, essential: true }, { id: "d", name: "", category: "discretionary" as const, monthly: 0, essential: false }],
+  });
+  const score = (h: ReturnType<typeof make>) => (computeResilience(h).total as { value: number }).value;
+  it("no savings cannot score above fragile", () => expect(score(make(1))).toBe(34));
+  it("under three months is capped at exposed", () => expect(score(make(60000))).toBe(54));
+  it("three months or more is not capped", () => expect(computeResilience(make(90000)).cap).toBeNull());
+  it("a monthly deficit is capped", () => {
+    const h = make(5000000); h.expenses[1].monthly = 90000;
+    const r = computeResilience(h);
+    expect(r.total.ok && r.total.value <= 54).toBe(true);
+  });
+});

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useHousehold, hasData } from "@/lib/store/household";
 import { inr } from "@/lib/format";
 import type { Result } from "@/lib/finance/metrics";
@@ -58,16 +58,22 @@ export function NumberInput({ label, value, onChange, money, hint, max, integer,
 }) {
   const id = useId();
   const cap = max ?? 1e14;
+  // Holds the raw text while a decimal point is being typed, so "1500.50" is not read as 150050.
+  const [draft, setDraft] = useState<string | null>(null);
   return (
     <div>
       <label htmlFor={id} className="mb-1 block text-xs font-medium text-olive-ink">{label}</label>
       <input id={id} className="field num" inputMode={integer ? "numeric" : "decimal"} placeholder={placeholder}
         type={money ? "text" : "number"} min={0} max={max} step={integer ? 1 : "any"}
-        value={value === null ? "" : money ? value.toLocaleString("en-IN") : value}
+        value={money && draft !== null ? draft : value === null ? "" : money ? value.toLocaleString("en-IN") : value}
+        onBlur={() => setDraft(null)}
         onChange={(e) => {
           if (money) {
-            const digits = e.target.value.replace(/[^\d]/g, "");
-            onChange(digits === "" ? null : Math.min(cap, Number(digits)));
+            const raw = e.target.value.replace(/[^\d.]/g, "");
+            const [whole, ...rest] = raw.split(".");
+            const paise = rest.join("").slice(0, 2);
+            setDraft(rest.length ? `${whole}.${paise}` : null);
+            onChange(raw.replace(/\./g, "") === "" ? null : Math.min(cap, Math.round(Number(`${whole || 0}.${paise || 0}`))));
           } else {
             if (e.target.value === "") return onChange(null);
             let n = Number(e.target.value);

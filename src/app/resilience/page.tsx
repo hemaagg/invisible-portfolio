@@ -11,7 +11,7 @@ const fmt = (u: ComponentDef["unit"], v: number) => (u === "months" ? months(v) 
 
 export default function Page() {
   const { household: h, shock } = useHousehold();
-  const { components, total } = computeResilience(h);
+  const { components, total, cap } = computeResilience(h);
   const obs = observe(h);
   const shocked = JSON.stringify(shock) !== JSON.stringify(noShock());
   const after = shocked ? runScenario(h, shock).scenarioResilience : null;
@@ -24,6 +24,7 @@ export default function Page() {
             {total.ok ? <>
               <p className="font-serif text-forest"><span className="num text-6xl" data-testid="resilience-score">{Math.round(total.value)}</span><span className="text-2xl"> / 100</span></p>
               <div><h2 className="!text-2xl">{band(total.value)}</h2>
+                {cap && <p className="mt-2 max-w-2xl border-l-4 border-terracotta pl-3 text-sm leading-relaxed" data-testid="resilience-cap">{cap.reason} Without the cap, the nine measures below add up to {Math.round(cap.uncapped)}.</p>}
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed">This is an experimental analytical indicator. Its weights and thresholds are design choices, it has not been validated against real household outcomes, and it is not a credit score or a probability of anything.</p></div>
             </> : <>
               <p className="font-serif text-2xl text-espresso/70">No score yet</p>
