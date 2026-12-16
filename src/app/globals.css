@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ivory: #F4EFE6;
+  --color-cream: #EAE1D3;
+  --color-forest: #263D32;
+  --color-olive: #69765A;
+  --color-sage: #A5AD93;
+  --color-taupe: #B4A38C;
+  --color-stone: #D7CDBE;
+  --color-espresso: #302A24;
+  --color-terracotta: #B8795B;
+  /* Darker steps of olive and terracotta, for small text that must pass contrast. */
+  --color-olive-ink: #4F5943;
+  --color-clay-ink: #84482E;
+  --font-serif: "Newsreader Variable", Georgia, serif;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+}
+
+@layer base {
+  body { @apply bg-ivory font-sans text-espresso antialiased; }
+  h1, h2, h3 { @apply font-serif text-forest; text-wrap: balance; }
+  h1 { @apply text-4xl leading-[1.08] tracking-tight md:text-5xl; }
+  h2 { @apply text-2xl leading-tight md:text-3xl; }
+  h3 { @apply text-xl leading-snug; }
+  :focus-visible { outline: 2px solid var(--color-clay-ink); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[3px] bg-forest px-5 py-2 text-sm font-medium text-ivory transition-colors hover:bg-espresso disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-quiet { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[3px] border border-forest/40 px-5 py-2 text-sm font-medium text-forest transition-colors hover:border-forest hover:bg-cream disabled:opacity-50; }
+  .field { @apply min-h-11 w-full rounded-[3px] border border-taupe bg-[#FBF8F2] px-3 text-sm text-espresso placeholder:text-espresso/45 aria-[invalid=true]:border-clay-ink; }
+  .panel { @apply border border-stone bg-[#F9F5ED] p-5 md:p-6; }
+  .link { @apply text-forest underline decoration-taupe underline-offset-4 hover:decoration-forest; }
+  .wrap { @apply mx-auto w-full max-w-6xl px-5 md:px-8; }
+  .num { font-variant-numeric: tabular-nums lining-nums; }
+}
