@@ -29,8 +29,8 @@ export async function getWorldBank(): Promise<WBSeries[]> {
   return Promise.all(SERIES.map(async (s): Promise<WBSeries> => {
     try {
       const base = process.env.WORLD_BANK_API_BASE || "https://api.worldbank.org/v2";
-      const res = await fetch(`${base}/country/IND/indicator/${s.code}?format=json&per_page=12&mrv=10`, {
-        next: { revalidate: 86400 }, signal: AbortSignal.timeout(8000),
+      const res = await fetch(`${base}/country/IND/indicator/${s.code}?format=json&per_page=12`, {
+        next: { revalidate: 86400 }, signal: AbortSignal.timeout(45000),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return { ...s, ok: true, ...parse(await res.json()) };
