@@ -23,9 +23,16 @@ node e2e/guest.mjs
 
 `supabase/rls-test.sql`, run against the real Supabase project (Postgres 17) in a rolled-back transaction: owner access, cross-user read/update/delete blocked, overwrite through the save function blocked, forged `user_id` blocked, anonymous access blocked, account deletion cascades fully and leaves other users untouched.
 
-## 4. Not covered by these runs
+## 4. Live site: https://invisible-portfolio-six.vercel.app
 
-- The sign-up and sign-in screens end to end, including confirmation email delivery.
-- A successful live response from the World Bank API (the development environment could not reach it; parsing and the failure path are tested).
+Run on 16 December 2026 against the production deployment:
+
+- The same 81 guest checks: all passing.
+- Accounts, with a temporary pre-confirmed test user: sign in, save a household, save a dated report, reopen both from a new browser, sign out, delete the account, and confirm it can no longer sign in. The user and its data were removed.
+- The Observatory shows live World Bank data for all three series (after a fix for slow API responses).
+
+## 5. Not covered by these runs
+
+- Submitting the sign-up form and receiving the confirmation email.
 - Safari, Firefox and physical devices.
 - Screen-reader testing by a person, and load testing.
