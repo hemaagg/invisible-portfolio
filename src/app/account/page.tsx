@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { PageHead } from "@/components/ui";
 import { useHousehold, hasData } from "@/lib/store/household";
-import { listHouseholds, listReports, saveHousehold, supabase, type SavedHousehold, type SavedReport } from "@/lib/supabase/client";
+import { clearRecoveryLink, openedFromRecoveryLink, listHouseholds, listReports, saveHousehold, supabase, type SavedHousehold, type SavedReport } from "@/lib/supabase/client";
 import { computeMetrics } from "@/lib/finance/metrics";
 import { inr, months, show } from "@/lib/format";
 
@@ -14,7 +14,8 @@ export default function Page() {
   const db = supabase();
   const store = useHousehold();
   const [session, setSession] = useState<Session | null | undefined>(undefined);
-  const [mode, setMode] = useState<"in" | "up">("in");
+  const [mode, setMode] = useState<"in" | "up" | "forgot">("in");
+  const [recovering, setRecovering] = useState(openedFromRecoveryLink);
   const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(""); const [info, setInfo] = useState("");
@@ -24,7 +25,7 @@ export default function Page() {
   useEffect(() => {
     if (!db) return;
     db.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = db.auth.onAuthStateChange((_e, s) => setSession(s));
+    const { data } = db.auth.onAuthStateChange((e, s) => { if (e === "PASSWORD_RECOVERY") setRecovering(true); setSession(s); });
     return () => data.subscription.unsubscribe();
   }, [db]);
 
@@ -56,22 +57,47 @@ export default function Page() {
     {error && <p className="text-clay-ink" role="alert">{error}</p>}{info && <p className="text-forest">{info}</p>}
   </div>;
 
-  if (!session) return (
+  if (session && recovering) return (
     <>
-      <PageHead title={mode === "in" ? "Sign in" : "Create an account"}>An account is optional. It lets you save a household, keep scenarios and see how your position changes over time.</PageHead>
+      <PageHead title="Choose a new password">For {session.user.email}.</PageHead>
       <div className="wrap">
         <form className="panel max-w-md space-y-4" onSubmit={(e) => { e.preventDefault(); run(async () => {
+          const { error } = await db.auth.updateUser({ password });
+          if (error) throw error;
+          clearRecoveryLink(); setRecovering(false); setPassword("");
+          return "Your password has been changed.";
+        }); }}>
+          <label className="block text-sm">New password<input className="field mt-1" type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+            <span className="mt-1 block text-xs text-espresso/70">At least 8 characters. Do not reuse your bank password.</span></label>
+          <button className="btn" disabled={busy}>Save new password</button>
+          {feedback}
+        </form>
+      </div>
+    </>
+  );
+
+  if (!session) return (
+    <>
+      <PageHead title={mode === "in" ? "Sign in" : mode === "up" ? "Create an account" : "Reset your password"}>{mode === "forgot" ? "Enter your email and we will send you a link to choose a new password." : "An account is optional. It lets you save a household, keep scenarios and see how your position changes over time."}</PageHead>
+      <div className="wrap">
+        <form className="panel max-w-md space-y-4" onSubmit={(e) => { e.preventDefault(); run(async () => {
+          if (mode === "forgot") {
+            const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/account` });
+            if (error) throw error;
+            return "If that address has an account, a reset link is on its way. Check your spam folder too.";
+          }
           if (mode === "in") { const { error } = await db.auth.signInWithPassword({ email, password }); if (error) throw error; return; }
           const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: `${location.origin}/account` } });
           if (error) throw error;
           if (!data.session) return "Check your inbox for a confirmation link, then come back and sign in.";
         }); }}>
           <label className="block text-sm">Email<input className="field mt-1" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-          <label className="block text-sm">Password<input className="field mt-1" type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
-            {mode === "up" && <span className="mt-1 block text-xs text-espresso/70">At least 8 characters. Do not reuse your bank password.</span>}</label>
+          {mode !== "forgot" && <label className="block text-sm">Password<input className="field mt-1" type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+            {mode === "up" && <span className="mt-1 block text-xs text-espresso/70">At least 8 characters. Do not reuse your bank password.</span>}</label>}
+          {mode === "in" && <button type="button" className="link block min-h-11 text-sm" onClick={() => { setMode("forgot"); setError(""); setInfo(""); }}>Forgot your password?</button>}
           <div className="flex flex-wrap items-center gap-4">
-            <button className="btn" disabled={busy}>{mode === "in" ? "Sign in" : "Create account"}</button>
-            <button type="button" className="link min-h-11 text-sm" onClick={() => { setMode(mode === "in" ? "up" : "in"); setError(""); setInfo(""); }}>{mode === "in" ? "I need an account" : "I already have an account"}</button>
+            <button className="btn" disabled={busy}>{mode === "in" ? "Sign in" : mode === "up" ? "Create account" : "Send reset link"}</button>
+            <button type="button" className="link min-h-11 text-sm" onClick={() => { setMode(mode === "in" ? "up" : "in"); setError(""); setInfo(""); }}>{mode === "in" ? "I need an account" : mode === "up" ? "I already have an account" : "Back to sign in"}</button>
           </div>
           {feedback}
         </form>

@@ -10,6 +10,9 @@ import type { Household } from "@/lib/finance/types";
 import type { SavedScenario } from "@/lib/store/household";
 
 let client: SupabaseClient | null = null;
+/** True when the page was opened from a password reset email. Read before the client consumes the URL hash. */
+export let openedFromRecoveryLink = typeof window !== "undefined" && /[#&]type=recovery(&|$)/.test(window.location.hash);
+export const clearRecoveryLink = () => { openedFromRecoveryLink = false; };
 export function supabase(): SupabaseClient | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return null;
