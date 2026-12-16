@@ -14,7 +14,6 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@expo-google-fonts/noto-sans": "^0.4.2",
     "@fontsource-variable/newsreader": "^5.3.1",
     "@fontsource/ibm-plex-sans": "^5.3.1",
     "@react-pdf/renderer": "^4.9.2",
@@ -26,7 +25,7 @@
     "react-dom": "^19.3.1",
     "recharts": "^2.15.4",
     "three": "^0.170.0",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
@@ -36,6 +35,9 @@
     "@types/three": "^0.170.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.7"
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "postcss": "^8.5.35"
   }
 }
