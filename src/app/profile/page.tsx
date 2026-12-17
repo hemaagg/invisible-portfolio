@@ -4,13 +4,14 @@ import { useState } from "react";
 import { NumberInput, PageHead } from "@/components/ui";
 import { useHousehold, hasData } from "@/lib/store/household";
 import { ASSETS, EXPENSES, INCOMES, LIABILITIES } from "@/lib/finance/categories";
+import { estimateMonths } from "@/lib/finance/metrics";
 import type { AssetCategory, ExpenseCategory, Household, IncomeCategory, LiabilityCategory, Section } from "@/lib/finance/types";
 
 const uid = () => (typeof crypto.randomUUID === "function" ? crypto.randomUUID() : Math.random().toString(36).slice(2));
 
 const STEPS: { key: Section; short: string; title: string; why: string; example: string; none: string }[] = [
   { key: "assets", short: "Assets", title: "What do you own?", why: "We sort these by how quickly each could become cash. Rough current values are enough. Add as many entries as you like, including several of the same kind.", example: "For example: two fixed deposits, a flat, and jewellery.", none: "We have no assets to record" },
-  { key: "liabilities", short: "Debts", title: "What do you owe?", why: "The balance gives net worth. The monthly repayment gives cash flow. Rate and months left are needed for interest-rate shocks, for working out what falls due this year, and for the resilience score.", example: "For a credit card, enter the outstanding balance and what you usually pay each month. Months can stay blank.", none: "We have no loans or card balances" },
+  { key: "liabilities", short: "Debts", title: "What do you owe?", why: "The balance gives net worth. The monthly repayment gives cash flow. The rate is used for interest-rate shocks. If you leave months left blank, we work it out from the other figures.", example: "For a credit card, enter the outstanding balance and what you usually pay each month. Months can stay blank.", none: "We have no loans or card balances" },
   { key: "incomes", short: "Income", title: "What comes in each month?", why: "Use take-home amounts. Mark income as variable if it could be much lower in a bad month, because shocks treat the two differently.", example: "For business or freelance income, a 12-month average is a good figure.", none: "We currently have no income" },
   { key: "expenses", short: "Spending", title: "What goes out each month?", why: "Essential costs set how long your savings would last. Leave out loan repayments here: they are already counted from the debts step.", example: "Yearly bills, like school fees or insurance, can be divided by 12.", none: "We have no living expenses to record" },
 ];
@@ -96,7 +97,7 @@ export default function ProfilePage() {
                     <NumberInput label="Outstanding amount (₹)" money value={l.balance} onChange={(v) => patch("liabilities", l.id, { balance: v })} />
                     <NumberInput label="Monthly repayment (₹)" money value={l.payment} onChange={(v) => patch("liabilities", l.id, { payment: v })} />
                     <NumberInput label="Interest rate, % a year (optional)" max={100} value={l.rate} onChange={(v) => patch("liabilities", l.id, { rate: v })} placeholder="e.g. 8.6" />
-                    <NumberInput label="Months left to repay (optional)" integer max={720} value={l.months} onChange={(v) => patch("liabilities", l.id, { months: v })} hint={l.months ? `${(l.months / 12).toFixed(1)} years` : "15 years is 180 months"} />
+                    <NumberInput label="Months left to repay (optional)" integer max={720} value={l.months} onChange={(v) => patch("liabilities", l.id, { months: v })} hint={l.months ? `${(l.months / 12).toFixed(1)} years` : l.category === "credit_card" ? "Not needed for a credit card" : estimateMonths(l) ? `We’ll use about ${estimateMonths(l)} months (${(estimateMonths(l)! / 12).toFixed(1)} years), worked out from your repayment` : l.balance && l.payment ? "This repayment doesn’t cover the interest. Check the amount and rate, or enter the months." : "Leave blank and we’ll work it out from the amount and repayment"} placeholder={estimateMonths(l) ? `${estimateMonths(l)}` : undefined} />
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-forest" checked={l.floating} onChange={(e) => patch("liabilities", l.id, { floating: e.target.checked })} />The rate can change (floating)</label>

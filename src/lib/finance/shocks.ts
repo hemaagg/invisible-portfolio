@@ -2,7 +2,7 @@
  * Deterministic shock engine. `applyShock` returns a new Household with the shock applied;
  * all scenario metrics are then produced by the same functions as the baseline.
  */
-import { computeMetrics, label, tierOf } from "./metrics";
+import { computeMetrics, label, monthsLeft, tierOf } from "./metrics";
 import { computeResilience } from "./resilience";
 import { ASSETS, LIABILITIES } from "./categories";
 import type { Asset, ExpenseCategory, Household } from "./types";
@@ -68,13 +68,14 @@ export function applyShock(h: Household, s: Shock) {
 
   const liabilities = h.liabilities.map((l) => {
     if (s.rateChange === 0 || !l.floating || l.category === "credit_card" || !l.balance) return l;
-    if (l.rate === null || l.months === null || l.payment === null || l.months <= 0) {
+    const n = monthsLeft(l);
+    if (l.rate === null || n === null || l.payment === null || n <= 0) {
       notes.push(`“${label(l, LIABILITIES[l.category])}” is floating-rate but lacks a rate, term or repayment, so the rate change was not applied to it.`);
       return l;
     }
     const newRate = Math.max(0, l.rate + s.rateChange);
     // Add the change in the textbook EMI to the user's stated EMI; term held constant.
-    const delta = emi(l.balance, newRate, l.months) - emi(l.balance, l.rate, l.months);
+    const delta = emi(l.balance, newRate, n) - emi(l.balance, l.rate, n);
     return { ...l, rate: newRate, payment: Math.max(0, l.payment + delta) };
   });
 

@@ -46,18 +46,35 @@ function sum<T extends { name: string }>(
   return ok(total);
 }
 
+/**
+ * Months needed to clear a loan at the stated repayment. Uses the level-payment formula when a rate is known,
+ * and balance ÷ repayment when it is not. null if the repayment is missing or does not cover the interest.
+ */
+export function estimateMonths(l: Liability): number | null {
+  if (!l.balance || !l.payment) return null;
+  const r = (l.rate ?? 0) / 1200;
+  if (r === 0) return Math.ceil(l.balance / l.payment);
+  const interest = l.balance * r;
+  if (l.payment <= interest) return null;
+  return Math.ceil(-Math.log(1 - interest / l.payment) / Math.log(1 + r) - 1e-9);
+}
+
+/** The months the user entered, or the estimate if they left it blank. */
+export const monthsLeft = (l: Liability): number | null => l.months ?? estimateMonths(l);
+
 /** Principal that falls due in the next 12 months. */
 export function dueWithin12(l: Liability): number | null {
   if (l.balance === null) return null;
   if (l.balance === 0) return 0;
   if (l.category === "credit_card") return l.balance;
-  if (l.months === null) return null;
-  if (l.months <= 12) return l.balance;
-  if (l.rate === null) return (l.balance * 12) / l.months; // straight-line when no rate is known
+  const n = monthsLeft(l);
+  if (n === null) return null;
+  if (n <= 12) return l.balance;
+  if (l.rate === null) return (l.balance * 12) / n; // straight-line when no rate is known
   const r = l.rate / 1200;
-  if (r === 0) return (l.balance * 12) / l.months;
+  if (r === 0) return (l.balance * 12) / n;
   // Outstanding balance of a level-payment loan after 12 of n months.
-  const g = Math.pow(1 + r, l.months), g12 = Math.pow(1 + r, 12);
+  const g = Math.pow(1 + r, n), g12 = Math.pow(1 + r, 12);
   return l.balance - (l.balance * (g - g12)) / (g - 1);
 }
 
@@ -100,7 +117,7 @@ export function computeMetrics(h: Household) {
 
   const totalLiabilities = sum(h, "liabilities", h.liabilities, (l) => l.balance, "outstanding amount");
   const debtPayments = sum(h, "liabilities", h.liabilities, (l) => l.payment, "monthly repayment");
-  const shortTermLiabilities = sum(h, "liabilities", h.liabilities, dueWithin12, "balance and months remaining");
+  const shortTermLiabilities = sum(h, "liabilities", h.liabilities, dueWithin12, "balance, plus a monthly repayment large enough to cover the interest (or the months left),");
   const longTermLiabilities = combine([totalLiabilities, shortTermLiabilities], (t, s) => t - s);
 
   const income = sum(h, "incomes", h.incomes, (i) => i.monthly, "monthly amount");

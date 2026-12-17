@@ -1,3 +1,4 @@
+import { estimateMonths, monthsLeft } from "@/lib/finance/metrics";
 import { describe, expect, it } from "vitest";
 import { computeMetrics, dueWithin12, type Result } from "@/lib/finance/metrics";
 import { computeResilience, COMPONENTS, interpolate } from "@/lib/finance/resilience";
@@ -85,7 +86,7 @@ describe("principal due within 12 months", () => {
     for (let k = 0; k < 12; k++) b -= p - b * 0.0075;
     expect(dueWithin12(liab({ balance: 2000000, rate: 9, months: 120 }))).toBeCloseTo(2000000 - b, 4);
   });
-  it("unknown term is unknown", () => expect(dueWithin12(liab({ months: null }))).toBeNull());
+  it("unknown term is unknown", () => expect(dueWithin12(liab({ months: null, payment: null }))).toBeNull());
 });
 
 describe("edge cases", () => {
@@ -198,7 +199,7 @@ describe("shocks", () => {
     expect(v(runScenario(h, { ...noShock(), rateChange: 2 }).scenario.debtPayments)).toBe(25000);
   });
   it("floating loan with missing term is flagged, not guessed", () => {
-    const h = H(); h.liabilities[0].months = null;
+    const h = H(); h.liabilities[0].months = null; h.liabilities[0].payment = 1000;
     expect(runScenario(h, { ...noShock(), rateChange: 2 }).notes[0]).toContain("not applied");
   });
   it("market fall", () => expect(v(run({ marketFall: 20 }).scenario.netWorth)).toBe(2900000));
@@ -248,7 +249,7 @@ describe("resilience", () => {
     expect(v(computeResilience(h).total)).toBeCloseTo(expected, 8);
   });
   it("refuses a partial score", () => {
-    const h = H(); h.liabilities[0].months = null;
+    const h = H(); h.liabilities[0].months = null; h.liabilities[0].payment = 1000;
     expect(computeResilience(h).total.ok).toBe(false);
   });
   it.each(SAMPLES.map((s) => [s.title, s.household] as const))("sample “%s” is valid and fully scorable", (_, h) => {
@@ -287,4 +288,15 @@ describe("resilience ceilings", () => {
     const r = computeResilience(h);
     expect(r.total.ok && r.total.value <= 54).toBe(true);
   });
+});
+
+describe("months left, worked out when blank", () => {
+  const loan = (balance: number, payment: number | null, rate: number | null, months: number | null = null) =>
+    ({ id: "l", name: "", category: "home" as const, balance, payment, rate, months, floating: true });
+  it("uses the loan formula when a rate is given", () => expect(estimateMonths(loan(3200000, 30000, 8.5))).toBe(200));
+  it("divides when there is no rate", () => expect(estimateMonths(loan(120000, 5000, null))).toBe(24));
+  it("is unknown if the repayment does not cover interest", () => expect(estimateMonths(loan(3200000, 20000, 8.5))).toBeNull());
+  it("is unknown without a repayment", () => expect(estimateMonths(loan(100000, null, 9))).toBeNull());
+  it("an entered value wins", () => expect(monthsLeft(loan(3200000, 30000, 8.5, 120))).toBe(120));
+  it("short-term principal no longer needs months", () => expect(dueWithin12(loan(120000, 5000, null))).toBe(60000));
 });
